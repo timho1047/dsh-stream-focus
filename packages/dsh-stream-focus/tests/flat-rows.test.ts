@@ -147,6 +147,23 @@ describe('FlatRowConductor', () => {
     expect(open('r1')).toBe(false)
   })
 
+  it('leaves a row it never opened alone while a Turn runs', () => {
+    wireDocument()
+    mount(`
+      <div data-chat-turn="1" data-chat-flow-kind="tool-call" data-chat-flow-key="external">
+        <div data-tool="run_code" data-state="ok">
+          <div data-disclosure-row="true" role="button" aria-expanded="true"></div>
+        </div>
+      </div>`)
+    conductor = new FlatRowConductor('detailed', document, window)
+    conductor.start()
+    const disclosure = document.querySelector<HTMLElement>('[data-chat-flow-key="external"] [data-disclosure-row]')
+    if (disclosure === null) throw new Error('missing disclosure')
+    expect(disclosure.getAttribute('aria-expanded')).toBe('true')
+    for (let round = 0; round < 5; round += 1) conductor.sync()
+    expect(disclosure.getAttribute('aria-expanded')).toBe('true')
+  })
+
   it('keeps older rows open in Verbose', () => {
     wireDocument()
     mount(reasoning('r1'))

@@ -28,16 +28,15 @@ export declare class FlatRowConductor {
     stop(): void;
     /** Reconcile the newest Turn's flat rows. Public for tests. */
     sync(): void;
-    /** Restore official collapsed rows when the running Turn ends. */
+    /** Restore the rows this conductor opened when the running Turn ends. */
     private resetAutoRows;
     /**
-     * Directly reconcile open Tool disclosures against the current targets.
-     * PTC nests Bash controls inside a Code row, so the candidate walk can pick a
-     * different disclosure than the visible open one; this sweep uses the open
-     * control itself.
+     * Close automatic rows of the running Turn that are no longer targets.
+     *
+     * Only rows this conductor opened are eligible. DSH keeps some rows open on
+     * its own (history, nested subcalls); toggling those would fight its own
+     * policy and re-render the transcript on every reconciliation.
      */
-    private closeOpenTools;
-    /** Close automatic rows left open outside the current decision, including older Turns. */
     private closeStaleRows;
     private attachOuterFollow;
     private detachOuterFollow;

@@ -135,13 +135,15 @@ export class FlatRowConductor {
                 this.closeRow(candidate.element, candidate.kind === 'tool');
             }
             this.closeStaleRows(flow, targets);
-            this.closeOpenTools(targets);
         }
         this.follow?.rearmAfterMotion(DISCLOSURE_MOTION_MS + 90);
     }
-    /** Restore official collapsed rows when the running Turn ends. */
+    /** Restore the rows this conductor opened when the running Turn ends. */
     resetAutoRows() {
         for (const row of this.doc.querySelectorAll('[data-chat-flow-kind]')) {
+            const key = row.getAttribute('data-chat-flow-key');
+            if (key === null || !this.rows.isAuto(key))
+                continue;
             const candidate = this.candidate(row, 0);
             if (candidate === undefined || !candidate.open || candidate.manual === 'open')
                 continue;
@@ -151,27 +153,22 @@ export class FlatRowConductor {
         this.pendingClose.clear();
     }
     /**
-     * Directly reconcile open Tool disclosures against the current targets.
-     * PTC nests Bash controls inside a Code row, so the candidate walk can pick a
-     * different disclosure than the visible open one; this sweep uses the open
-     * control itself.
+     * Close automatic rows of the running Turn that are no longer targets.
+     *
+     * Only rows this conductor opened are eligible. DSH keeps some rows open on
+     * its own (history, nested subcalls); toggling those would fight its own
+     * policy and re-render the transcript on every reconciliation.
      */
-    closeOpenTools(targets) {
-        for (const disclosure of this.doc.querySelectorAll('[data-tool] [data-disclosure-row][aria-expanded="true"]')) {
-            const key = disclosure.closest('[data-chat-flow-key]')?.getAttribute('data-chat-flow-key');
-            if (key === null || key === undefined || targets.has(key) || this.rows.manual(key) === 'open')
-                continue;
-            this.click(disclosure);
-        }
-    }
-    /** Close automatic rows left open outside the current decision, including older Turns. */
     closeStaleRows(flow, targets) {
         for (const row of flow.querySelectorAll('[data-chat-flow-kind]')) {
             const candidate = this.candidate(row, 0);
             if (candidate === undefined || targets.has(candidate.key) || !candidate.open
                 || candidate.active || candidate.manual === 'open')
                 continue;
+            if (!this.rows.isAuto(candidate.key))
+                continue;
             this.closeRow(candidate.element, true);
+            this.rows.forgetAuto(candidate.key);
         }
     }
     attachOuterFollow() {
