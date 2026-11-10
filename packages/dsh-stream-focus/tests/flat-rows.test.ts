@@ -164,6 +164,56 @@ describe('FlatRowConductor', () => {
     expect(disclosure.getAttribute('aria-expanded')).toBe('true')
   })
 
+  it('does not re-click a reasoning row whose close animation is still running', () => {
+    wireDocument()
+    mount(reasoning('r1'))
+    const think = document.querySelector<HTMLElement>('[data-chat-flow-key="r1"] [data-variant="think"]')
+    const disclosure = think?.querySelector<HTMLElement>('[data-disclosure-row]')
+    if (think === null || think === undefined || disclosure === null || disclosure === undefined) {
+      throw new Error('missing fixture')
+    }
+    const body = document.createElement('div')
+    body.textContent = 'thought body'
+    think.append(body)
+    Object.defineProperty(body, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => ({ height: 120 } as DOMRect),
+    })
+    const finishClose: { run: (() => void) | null } = { run: null }
+    Object.defineProperty(body, 'animate', {
+      configurable: true,
+      value: () => ({
+        addEventListener: (type: string, listener: () => void) => { if (type === 'finish') finishClose.run = listener },
+        cancel: () => {},
+      }),
+    })
+    const ariaAtClick: string[] = []
+    document.addEventListener('click', (event) => {
+      const target = event.target instanceof Element ? event.target.closest('[data-disclosure-row]') : null
+      if (target !== null) ariaAtClick.push(target.getAttribute('aria-expanded') ?? '')
+    }, true)
+
+    conductor = new FlatRowConductor('detailed', document, window)
+    conductor.start()
+    expect(open('r1')).toBe(true)
+    think.setAttribute('data-state', 'ok')
+
+    const slot = document.querySelector('[data-slot="conversation.chat.flow"]')
+    if (slot === null) throw new Error('missing slot')
+    slot.insertAdjacentHTML('beforeend', tool('t1'))
+    conductor.sync()
+    conductor.sync()
+    conductor.sync()
+
+    // One open for the reasoning row and one for the tool row; the pending close
+    // must not be re-issued while its animation is still running.
+    expect(ariaAtClick).toHaveLength(2)
+    expect(open('r1')).toBe(true)
+
+    finishClose.run?.()
+    expect(open('r1')).toBe(false)
+  })
+
   it('keeps older rows open in Verbose', () => {
     wireDocument()
     mount(reasoning('r1'))

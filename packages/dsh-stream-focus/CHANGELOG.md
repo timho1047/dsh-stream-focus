@@ -20,6 +20,7 @@ All notable changes are documented here. Each release has Chinese first, English
 - 移除思考正文的 CSS 字符淡入，改为只依赖逐字揭示；这消除了 Markdown 重建时旧字符延迟补出和跳字。普通正文继续使用尾部字符淡入。
 - 优化长会话性能：普通正文观察器只在流式根变化时重算，移除 FlatRowConductor 的 500ms 全量 reconcile；逐帧 pacing 连续错过 3 帧时自动退回原生流式，不再按历史行数降级。
 - 修复 Detailed 模式在长会话中反复切换非本插件打开的旧工具行导致的点击风暴和主线程卡顿；现在只关闭本插件自己展开的行。
+- 修复自动展开的思考/工具块偶尔不关闭：行刚打开时 aria 状态尚未提交，所有权被过早丢弃；现在确认关闭后才放弃所有权，关闭动画进行中不重复点击，失败重试上限为 3 次。
 - 恢复 Detailed / Verbose 模式下思考正文的尾部字符淡入；逐字揭示继续负责正文进度。
 
 ### English
@@ -36,6 +37,7 @@ All notable changes are documented here. Each release has Chinese first, English
 - Remove CSS character fading from reasoning and rely on character reveal alone, eliminating late-appearing old characters and skipped characters after Markdown rebuilds. Normal prose keeps suffix character fading.
 - Improve long-session performance: the prose observer reconciles only when a streaming root changes, remove the FlatRowConductor 500ms full reconcile, and fall back to native streaming only when per-frame pacing misses three consecutive frames; do not degrade by history row count.
 - Fix a click storm and main-thread stalls in Detailed mode where the conductor kept toggling older tool rows it never opened; it now closes only rows it opened itself.
+- Fix auto-opened thinking/tool rows occasionally staying open: ownership was dropped before the row committed its aria state. Ownership is now released only after a confirmed close, in-flight close animations are not re-clicked, and a failed close is retried at most three times.
 - Restore suffix character fading for thinking text in Detailed and Verbose; character reveal still drives progress.
 
 ## [0.2.0] - 2026-11-02

@@ -50,6 +50,7 @@ export class FlatRowConductor {
   private observer: MutationObserver | null = null
   private readonly rows: RowDisclosureController
   private readonly pendingClose = new Set<HTMLElement>()
+  private readonly closeAttempts = new Map<string, number>()
   private follow: FollowSteward | null = null
 
   /**
@@ -139,7 +140,7 @@ export class FlatRowConductor {
         if (candidate === undefined || !candidate.open || !candidate.element.isConnected) continue
         // Tool bodies can be expensive to animate and a lingering old tool is
         // more disruptive than an instant close; thinking rows keep the fade.
-        this.closeRow(candidate.element, candidate.kind === 'tool')
+        this.closeRow(candidate.element, candidate.key, candidate.kind === 'tool')
       }
       this.closeStaleRows(flow, targets)
     }
@@ -150,13 +151,20 @@ export class FlatRowConductor {
   private resetAutoRows(): void {
     for (const row of this.doc.querySelectorAll<HTMLElement>('[data-chat-flow-kind]')) {
       const key = row.getAttribute('data-chat-flow-key')
-      if (key === null || !this.rows.isAuto(key)) continue
+      if (key === null || !this.rows.isAuto(key) || this.rows.isClosing(key)) continue
       const candidate = this.candidate(row, 0)
       if (candidate === undefined || !candidate.open || candidate.manual === 'open') continue
-      this.closeRow(candidate.element, true)
+      this.closeRow(candidate.element, key, true)
     }
-    this.rows.reset()
     this.pendingClose.clear()
+    const present = new Set<string>()
+    for (const row of this.doc.querySelectorAll<HTMLElement>('[data-chat-flow-kind]')) {
+      const key = row.getAttribute('data-chat-flow-key')
+      if (key !== null) present.add(key)
+    }
+    for (const key of this.rows.ownedKeys()) {
+      if (!present.has(key)) this.rows.forgetAuto(key)
+    }
   }
 
   /**
@@ -171,9 +179,8 @@ export class FlatRowConductor {
       const candidate = this.candidate(row, 0)
       if (candidate === undefined || targets.has(candidate.key) || !candidate.open
         || candidate.active || candidate.manual === 'open') continue
-      if (!this.rows.isAuto(candidate.key)) continue
-      this.closeRow(candidate.element, true)
-      this.rows.forgetAuto(candidate.key)
+      if (!this.rows.isAuto(candidate.key) || this.rows.isClosing(candidate.key)) continue
+      this.closeRow(candidate.element, candidate.key, true)
     }
   }
 
@@ -194,15 +201,35 @@ export class FlatRowConductor {
     this.follow?.rearmAfterMotion(DISCLOSURE_MOTION_MS + 90)
   }
 
-  private closeRow(element: HTMLElement, immediate = false): boolean {
+  private closeRow(element: HTMLElement, key: string, immediate = false): boolean {
+    if (this.rows.isClosing(key)) return false
     if (immediate) {
       this.click(element)
       this.follow?.rearmAfterMotion(DISCLOSURE_MOTION_MS + 90)
+      if (element.getAttribute('aria-expanded') !== 'true') {
+        this.rows.forgetAuto(key)
+        this.closeAttempts.delete(key)
+        return false
+      }
+      // A click that did not change the disclosure must not be repeated forever.
+      const attempts = (this.closeAttempts.get(key) ?? 0) + 1
+      this.closeAttempts.set(key, attempts)
+      if (attempts >= 3) {
+        this.rows.forgetAuto(key)
+        this.closeAttempts.delete(key)
+      }
       return false
     }
+    this.rows.markClosing(key)
     const animated = closeDisclosure(element, this.win, () => {
+      this.rows.clearClosing(key)
       if (this.active) this.click(element)
+      if (element.getAttribute('aria-expanded') !== 'true') this.rows.forgetAuto(key)
     }, this.pendingClose)
+    if (!animated) {
+      this.rows.clearClosing(key)
+      return false
+    }
     this.follow?.rearmAfterMotion(DISCLOSURE_MOTION_MS + 90)
     return animated
   }

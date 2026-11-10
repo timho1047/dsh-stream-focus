@@ -7,6 +7,7 @@ const BASH = '[data-sample="bash"][aria-expanded]'
 export class RowDisclosureController {
   private readonly autoKeys = new Set<string>()
   private readonly manualRows = new Map<string, Exclude<ManualChoice, undefined>>()
+  private readonly closingKeys = new Set<string>()
   private depth = 0
 
   constructor(
@@ -25,12 +26,17 @@ export class RowDisclosureController {
   reset(): void {
     this.autoKeys.clear()
     this.manualRows.clear()
+    this.closingKeys.clear()
   }
 
   isAuto(key: string): boolean { return this.autoKeys.has(key) }
   manual(key: string): Exclude<ManualChoice, undefined> | undefined { return this.manualRows.get(key) }
   markAuto(key: string): void { this.autoKeys.add(key) }
   forgetAuto(key: string): void { this.autoKeys.delete(key) }
+  ownedKeys(): string[] { return [...this.autoKeys] }
+  isClosing(key: string): boolean { return this.closingKeys.has(key) }
+  markClosing(key: string): void { this.closingKeys.add(key) }
+  clearClosing(key: string): void { this.closingKeys.delete(key) }
 
   /** Run an official click without recording it as a manual choice. */
   runAutomatic(action: () => void): void {

@@ -43,6 +43,7 @@ export class FlatRowConductor {
     observer = null;
     rows;
     pendingClose = new Set();
+    closeAttempts = new Map();
     follow = null;
     /**
      * @param mode - Detailed or Verbose.
@@ -132,7 +133,7 @@ export class FlatRowConductor {
                     continue;
                 // Tool bodies can be expensive to animate and a lingering old tool is
                 // more disruptive than an instant close; thinking rows keep the fade.
-                this.closeRow(candidate.element, candidate.kind === 'tool');
+                this.closeRow(candidate.element, candidate.key, candidate.kind === 'tool');
             }
             this.closeStaleRows(flow, targets);
         }
@@ -142,15 +143,24 @@ export class FlatRowConductor {
     resetAutoRows() {
         for (const row of this.doc.querySelectorAll('[data-chat-flow-kind]')) {
             const key = row.getAttribute('data-chat-flow-key');
-            if (key === null || !this.rows.isAuto(key))
+            if (key === null || !this.rows.isAuto(key) || this.rows.isClosing(key))
                 continue;
             const candidate = this.candidate(row, 0);
             if (candidate === undefined || !candidate.open || candidate.manual === 'open')
                 continue;
-            this.closeRow(candidate.element, true);
+            this.closeRow(candidate.element, key, true);
         }
-        this.rows.reset();
         this.pendingClose.clear();
+        const present = new Set();
+        for (const row of this.doc.querySelectorAll('[data-chat-flow-kind]')) {
+            const key = row.getAttribute('data-chat-flow-key');
+            if (key !== null)
+                present.add(key);
+        }
+        for (const key of this.rows.ownedKeys()) {
+            if (!present.has(key))
+                this.rows.forgetAuto(key);
+        }
     }
     /**
      * Close automatic rows of the running Turn that are no longer targets.
@@ -165,10 +175,9 @@ export class FlatRowConductor {
             if (candidate === undefined || targets.has(candidate.key) || !candidate.open
                 || candidate.active || candidate.manual === 'open')
                 continue;
-            if (!this.rows.isAuto(candidate.key))
+            if (!this.rows.isAuto(candidate.key) || this.rows.isClosing(candidate.key))
                 continue;
-            this.closeRow(candidate.element, true);
-            this.rows.forgetAuto(candidate.key);
+            this.closeRow(candidate.element, candidate.key, true);
         }
     }
     attachOuterFollow() {
@@ -186,16 +195,38 @@ export class FlatRowConductor {
         openDisclosure(element, this.win, () => this.click(element));
         this.follow?.rearmAfterMotion(DISCLOSURE_MOTION_MS + 90);
     }
-    closeRow(element, immediate = false) {
+    closeRow(element, key, immediate = false) {
+        if (this.rows.isClosing(key))
+            return false;
         if (immediate) {
             this.click(element);
             this.follow?.rearmAfterMotion(DISCLOSURE_MOTION_MS + 90);
+            if (element.getAttribute('aria-expanded') !== 'true') {
+                this.rows.forgetAuto(key);
+                this.closeAttempts.delete(key);
+                return false;
+            }
+            // A click that did not change the disclosure must not be repeated forever.
+            const attempts = (this.closeAttempts.get(key) ?? 0) + 1;
+            this.closeAttempts.set(key, attempts);
+            if (attempts >= 3) {
+                this.rows.forgetAuto(key);
+                this.closeAttempts.delete(key);
+            }
             return false;
         }
+        this.rows.markClosing(key);
         const animated = closeDisclosure(element, this.win, () => {
+            this.rows.clearClosing(key);
             if (this.active)
                 this.click(element);
+            if (element.getAttribute('aria-expanded') !== 'true')
+                this.rows.forgetAuto(key);
         }, this.pendingClose);
+        if (!animated) {
+            this.rows.clearClosing(key);
+            return false;
+        }
         this.follow?.rearmAfterMotion(DISCLOSURE_MOTION_MS + 90);
         return animated;
     }

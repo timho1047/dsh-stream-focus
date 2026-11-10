@@ -7,6 +7,7 @@ export class RowDisclosureController {
     restoreFocus;
     autoKeys = new Set();
     manualRows = new Map();
+    closingKeys = new Set();
     depth = 0;
     constructor(doc = document, win = window, restoreFocus = false) {
         this.doc = doc;
@@ -21,11 +22,16 @@ export class RowDisclosureController {
     reset() {
         this.autoKeys.clear();
         this.manualRows.clear();
+        this.closingKeys.clear();
     }
     isAuto(key) { return this.autoKeys.has(key); }
     manual(key) { return this.manualRows.get(key); }
     markAuto(key) { this.autoKeys.add(key); }
     forgetAuto(key) { this.autoKeys.delete(key); }
+    ownedKeys() { return [...this.autoKeys]; }
+    isClosing(key) { return this.closingKeys.has(key); }
+    markClosing(key) { this.closingKeys.add(key); }
+    clearClosing(key) { this.closingKeys.delete(key); }
     /** Run an official click without recording it as a manual choice. */
     runAutomatic(action) {
         this.depth += 1;

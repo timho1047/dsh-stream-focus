@@ -436,6 +436,7 @@ window.__ModuleLoader__.load({
 			restoreFocus;
 			autoKeys = /* @__PURE__ */ new Set();
 			manualRows = /* @__PURE__ */ new Map();
+			closingKeys = /* @__PURE__ */ new Set();
 			depth = 0;
 			constructor(doc = document, win = window, restoreFocus = false) {
 				this.doc = doc;
@@ -452,6 +453,7 @@ window.__ModuleLoader__.load({
 			reset() {
 				this.autoKeys.clear();
 				this.manualRows.clear();
+				this.closingKeys.clear();
 			}
 			isAuto(key) {
 				return this.autoKeys.has(key);
@@ -464,6 +466,18 @@ window.__ModuleLoader__.load({
 			}
 			forgetAuto(key) {
 				this.autoKeys.delete(key);
+			}
+			ownedKeys() {
+				return [...this.autoKeys];
+			}
+			isClosing(key) {
+				return this.closingKeys.has(key);
+			}
+			markClosing(key) {
+				this.closingKeys.add(key);
+			}
+			clearClosing(key) {
+				this.closingKeys.delete(key);
 			}
 			/** Run an official click without recording it as a manual choice. */
 			runAutomatic(action) {
@@ -1572,6 +1586,7 @@ window.__ModuleLoader__.load({
 			observer = null;
 			rows;
 			pendingClose = /* @__PURE__ */ new Set();
+			closeAttempts = /* @__PURE__ */ new Map();
 			follow = null;
 			/**
 			* @param mode - Detailed or Verbose.
@@ -1654,7 +1669,7 @@ window.__ModuleLoader__.load({
 					for (const key of decision.close) {
 						const candidate = elements.get(key);
 						if (candidate === void 0 || !candidate.open || !candidate.element.isConnected) continue;
-						this.closeRow(candidate.element, candidate.kind === "tool");
+						this.closeRow(candidate.element, candidate.key, candidate.kind === "tool");
 					}
 					this.closeStaleRows(flow, targets);
 				}
@@ -1664,13 +1679,18 @@ window.__ModuleLoader__.load({
 			resetAutoRows() {
 				for (const row of this.doc.querySelectorAll("[data-chat-flow-kind]")) {
 					const key = row.getAttribute("data-chat-flow-key");
-					if (key === null || !this.rows.isAuto(key)) continue;
+					if (key === null || !this.rows.isAuto(key) || this.rows.isClosing(key)) continue;
 					const candidate = this.candidate(row, 0);
 					if (candidate === void 0 || !candidate.open || candidate.manual === "open") continue;
-					this.closeRow(candidate.element, true);
+					this.closeRow(candidate.element, key, true);
 				}
-				this.rows.reset();
 				this.pendingClose.clear();
+				const present = /* @__PURE__ */ new Set();
+				for (const row of this.doc.querySelectorAll("[data-chat-flow-kind]")) {
+					const key = row.getAttribute("data-chat-flow-key");
+					if (key !== null) present.add(key);
+				}
+				for (const key of this.rows.ownedKeys()) if (!present.has(key)) this.rows.forgetAuto(key);
 			}
 			/**
 			* Close automatic rows of the running Turn that are no longer targets.
@@ -1683,9 +1703,8 @@ window.__ModuleLoader__.load({
 				for (const row of flow.querySelectorAll("[data-chat-flow-kind]")) {
 					const candidate = this.candidate(row, 0);
 					if (candidate === void 0 || targets.has(candidate.key) || !candidate.open || candidate.active || candidate.manual === "open") continue;
-					if (!this.rows.isAuto(candidate.key)) continue;
-					this.closeRow(candidate.element, true);
-					this.rows.forgetAuto(candidate.key);
+					if (!this.rows.isAuto(candidate.key) || this.rows.isClosing(candidate.key)) continue;
+					this.closeRow(candidate.element, candidate.key, true);
 				}
 			}
 			attachOuterFollow() {
@@ -1702,15 +1721,34 @@ window.__ModuleLoader__.load({
 				openDisclosure(element, this.win, () => this.click(element));
 				this.follow?.rearmAfterMotion(270);
 			}
-			closeRow(element, immediate = false) {
+			closeRow(element, key, immediate = false) {
+				if (this.rows.isClosing(key)) return false;
 				if (immediate) {
 					this.click(element);
 					this.follow?.rearmAfterMotion(270);
+					if (element.getAttribute("aria-expanded") !== "true") {
+						this.rows.forgetAuto(key);
+						this.closeAttempts.delete(key);
+						return false;
+					}
+					const attempts = (this.closeAttempts.get(key) ?? 0) + 1;
+					this.closeAttempts.set(key, attempts);
+					if (attempts >= 3) {
+						this.rows.forgetAuto(key);
+						this.closeAttempts.delete(key);
+					}
 					return false;
 				}
+				this.rows.markClosing(key);
 				const animated = closeDisclosure(element, this.win, () => {
+					this.rows.clearClosing(key);
 					if (this.active) this.click(element);
+					if (element.getAttribute("aria-expanded") !== "true") this.rows.forgetAuto(key);
 				}, this.pendingClose);
+				if (!animated) {
+					this.rows.clearClosing(key);
+					return false;
+				}
 				this.follow?.rearmAfterMotion(270);
 				return animated;
 			}

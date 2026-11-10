@@ -15,6 +15,7 @@ export declare class FlatRowConductor {
     private observer;
     private readonly rows;
     private readonly pendingClose;
+    private readonly closeAttempts;
     private follow;
     /**
      * @param mode - Detailed or Verbose.
