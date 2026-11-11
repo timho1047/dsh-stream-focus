@@ -1,6 +1,6 @@
 {
   "name": "dsh-stream-focus",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "DSH plugin bundle: smooths running-turn thinking and tool output across all Work details modes, and adds model-written progress phrases and whole-stretch summaries in a second, independently disableable row.",
   "type": "module",
   "license": "MIT",

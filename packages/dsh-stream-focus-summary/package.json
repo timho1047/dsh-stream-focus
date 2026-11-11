@@ -1,6 +1,6 @@
 {
   "name": "dsh-stream-focus-summary",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "DSH plugin: model-written progress phrases and whole-stretch summaries for running reasoning rows in dsh-stream-focus.",
   "type": "module",
   "license": "MIT",

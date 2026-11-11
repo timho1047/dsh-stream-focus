@@ -1,10 +1,11 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.1] - 2026-11-11
 
 ### Changed
 
 - Require DSH `>=0.2.2-rc.2`; earlier versions are not supported.
+- Follow the Host's `zod` `4.6.6` (storage-domain moved from `4.4.3`).
 
 ## [0.1.0] - 2026-11-02
 
