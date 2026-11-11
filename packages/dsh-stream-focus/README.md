@@ -169,7 +169,8 @@ dsh plugin --profile web add dsh-stream-focus@0.1.3
 
 | DSH 版本 | 说明 |
 |---|---|
-| `0.2.2-rc.1` | 两个包的最低支持版本（`engines.dsh`）；typecheck、build、单元测试和四档真实流式回归均通过。 |
+| `0.2.2-rc.1` | 两个包的最低支持版本（`engines.dsh`）。 |
+| `0.2.2-rc.2` | 当前验证版本：typecheck、build、单元测试通过；Detailed 与 Standard 实机回归（自动展开/收起、外层跟随、进度线与渐隐）通过；摘要行启用后配置页与真实短语生成通过。 |
 
 发布前检查当前 DSH 版本；如果遇到新版本，先在这里补充并完成两 row 实机验证，再发版。该表格记录实际验证范围，不代表只兼容这些版本。
 

@@ -168,7 +168,8 @@ Guarantees are now scoped per row; the whole install is no longer described as z
 
 | DSH version | Notes |
 |---|---|
-| `0.2.2-rc.1` | Minimum supported version for both packages (`engines.dsh`); typecheck, build, unit tests, and the four-mode live streaming regression all pass. |
+| `0.2.2-rc.1` | Minimum supported version for both packages (`engines.dsh`). |
+| `0.2.2-rc.2` | Current verified version: typecheck, build, and unit tests pass; Detailed and Standard live regressions (auto-open/close, outer follow, progress line, edge fades) pass; with the summary row enabled, its configuration page and real phrase generation pass. |
 
 Before a release, check the current DSH version. If it is new, add it here and verify both rows on it first. This table records the tested range; it is not a hard compatibility limit.
 

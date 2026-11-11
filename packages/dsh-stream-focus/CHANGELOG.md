@@ -21,6 +21,7 @@ All notable changes are documented here. Each release has Chinese first, English
 - 优化长会话性能：普通正文观察器只在流式根变化时重算，移除 FlatRowConductor 的 500ms 全量 reconcile；逐帧 pacing 连续错过 3 帧时自动退回原生流式，不再按历史行数降级。
 - 修复 Detailed 模式在长会话中反复切换非本插件打开的旧工具行导致的点击风暴和主线程卡顿；现在只关闭本插件自己展开的行。
 - 修复自动展开的思考/工具块偶尔不关闭：行刚打开时 aria 状态尚未提交，所有权被过早丢弃；现在确认关闭后才放弃所有权，关闭动画进行中不重复点击，失败重试上限为 3 次。
+- 适配 DSH `0.2.2-rc.2`：`zod` 跟随 Host 的 `4.6.6`；在 rc.2 上完成 Detailed/Standard 实机回归与摘要行真实生成验证。
 - 恢复 Detailed / Verbose 模式下思考正文的尾部字符淡入；逐字揭示继续负责正文进度。
 
 ### English
@@ -38,6 +39,7 @@ All notable changes are documented here. Each release has Chinese first, English
 - Improve long-session performance: the prose observer reconciles only when a streaming root changes, remove the FlatRowConductor 500ms full reconcile, and fall back to native streaming only when per-frame pacing misses three consecutive frames; do not degrade by history row count.
 - Fix a click storm and main-thread stalls in Detailed mode where the conductor kept toggling older tool rows it never opened; it now closes only rows it opened itself.
 - Fix auto-opened thinking/tool rows occasionally staying open: ownership was dropped before the row committed its aria state. Ownership is now released only after a confirmed close, in-flight close animations are not re-clicked, and a failed close is retried at most three times.
+- Adapt to DSH `0.2.2-rc.2`: `zod` follows the Host at `4.6.6`; Detailed/Standard live regressions and real summary generation were verified on rc.2.
 - Restore suffix character fading for thinking text in Detailed and Verbose; character reveal still drives progress.
 
 ## [0.2.0] - 2026-11-02
