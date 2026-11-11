@@ -168,12 +168,11 @@ Guarantees are now scoped per row; the whole install is no longer described as z
 
 | DSH version | Notes |
 |---|---|
-| `0.2.2-rc.1` | Minimum supported version for both packages (`engines.dsh`). |
-| `0.2.2-rc.2` | Current verified version: typecheck, build, and unit tests pass; Detailed and Standard live regressions (auto-open/close, outer follow, progress line, edge fades) pass; with the summary row enabled, its configuration page and real phrase generation pass. |
+| `0.2.2-rc.2` | Minimum supported version for both packages (`engines.dsh`), and the current verified version: typecheck, build, and unit tests pass; Detailed and Standard live regressions (auto-open/close, outer follow, progress line, edge fades) pass; with the summary row enabled, its configuration page and real phrase generation pass. |
 
 Before a release, check the current DSH version. If it is new, add it here and verify both rows on it first. This table records the tested range; it is not a hard compatibility limit.
 
-From `0.2.2-rc.1` on, DSH strips `<signature>` before display and hides thinking rows that contain only a signature; the plugin reads the rendered display text, so this metadata never enters summary input.
+DSH strips `<signature>` before display and hides thinking rows that contain only a signature; the plugin reads the rendered display text, so this metadata never enters summary input.
 
 ## Known limitations
 

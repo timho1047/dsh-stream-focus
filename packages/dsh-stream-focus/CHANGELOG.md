@@ -10,37 +10,27 @@ All notable changes are documented here. Each release has Chinese first, English
 
 #### 变更
 
-- 最低支持 DSH 版本提升到 `0.2.2-rc.1`；不再支持 0.2.1。
-- 移除 0.2.2-rc.1 上不再需要的外层 transcript pin 兜底；外层 follow 由 Chat 自身负责。
-- 修复 Markdown 重渲染导致旧段落整段淡入、消失或看似乱序的问题；字符淡入只作用于真正新增的后缀。
-- 移除整段透明度动画，思考与正文统一只对新文本做尾部字符淡入。
-- 思考切换到工具时改为交叉展开：新行先展开，旧行同时收起，不再出现两行都不展开的空白帧。
-- 将思考逐字渲染限制在每秒 60 次，减少高刷新率屏幕上的重复 Markdown 渲染和卡顿。
-- 修复 PTC `run_code` 工具外层 Code 行不收起的问题：优先控制外层工具 disclosure，直接收起不在当前目标中的工具行，并在轮次结束时复位自动展开状态。
-- 移除思考正文的 CSS 字符淡入，改为只依赖逐字揭示；这消除了 Markdown 重建时旧字符延迟补出和跳字。普通正文继续使用尾部字符淡入。
-- 优化长会话性能：普通正文观察器只在流式根变化时重算，移除 FlatRowConductor 的 500ms 全量 reconcile；逐帧 pacing 连续错过 3 帧时自动退回原生流式，不再按历史行数降级。
-- 修复 Detailed 模式在长会话中反复切换非本插件打开的旧工具行导致的点击风暴和主线程卡顿；现在只关闭本插件自己展开的行。
-- 修复自动展开的思考/工具块偶尔不关闭：行刚打开时 aria 状态尚未提交，所有权被过早丢弃；现在确认关闭后才放弃所有权，关闭动画进行中不重复点击，失败重试上限为 3 次。
-- 适配 DSH `0.2.2-rc.2`：`zod` 跟随 Host 的 `4.6.6`；在 rc.2 上完成 Detailed/Standard 实机回归与摘要行真实生成验证。
-- 恢复 Detailed / Verbose 模式下思考正文的尾部字符淡入；逐字揭示继续负责正文进度。
+- 最低支持 DSH 版本提升到 `0.2.2-rc.2`；更早版本不再支持。`zod` 跟随 Host 的 `4.6.6`。
+- 移除不再需要的外层 transcript pin 兜底；外层 follow 由 Chat 自身负责。
+- 思考正文只使用逐字揭示，不再对字符做 CSS 透明度淡入，避免 Markdown 重渲染时旧字符延迟补出或跳字。逐字揭示按 60fps 上限绘制，连续错过 3 帧时该正文退回 DSH 原生流式。
+- 普通正文保留行级渐隐与尾部字符淡入，且只对同一文本节点真正追加的后缀生效；移除整段透明度动画，Markdown 重建的旧段落不再整段淡入或消失。
+- 思考切换到工具时交叉展开：新行先展开，旧行同时收起，不再出现两行都不展开的空白帧。
+- PTC `run_code` 行以最外层工具 disclosure 为目标，不再误操作内嵌的 Bash 子调用。
+- 只关闭本插件自己展开的行；行所有权在确认关闭后才释放，关闭动画进行中不重复点击，无效关闭最多重试 3 次。
+- 长会话性能：普通正文只在流式根变化时重算，移除周期性全量 reconcile，避免点击风暴与主线程卡顿。
 
 ### English
 
 #### Changed
 
-- Raise the minimum supported DSH version to `0.2.2-rc.1`; DSH 0.2.1 is no longer supported.
-- Remove the outer transcript pin fallback that is no longer needed on 0.2.2-rc.1; Chat owns outer follow.
-- Fix Markdown re-renders fading, hiding, or visually reordering old paragraphs; character fades now apply only to genuinely appended suffixes.
-- Remove whole-block opacity animation; reasoning and prose now share suffix-only character fading.
+- Raise the minimum supported DSH version to `0.2.2-rc.2`; earlier versions are no longer supported. `zod` follows the Host at `4.6.6`.
+- Remove the outer transcript pin fallback that is no longer needed; Chat owns outer follow.
+- Reasoning uses ordered character reveal only and no longer fades characters through CSS transparency, so a Markdown rebuild cannot leave an old character dimmed or skipped. Reveal paints at most 60 times per second and falls back to native DSH streaming for that body after three consecutive missed frames.
+- Normal prose keeps line-level fading and suffix-only character fading, applied only to text genuinely appended to the same text node. Whole-block opacity animation is gone, so a paragraph rebuilt by Markdown no longer fades or disappears as a unit.
 - Cross-fade thinking-to-tool switches: the new row opens while the old row closes, so no frame leaves both rows closed.
-- Cap thinking repaints at 60fps to reduce repeated Markdown renders and stutter on high-refresh displays.
-- Fix PTC `run_code` rows leaving the outer Code disclosure open: target the outer tool control, close open non-target tool rows directly, and reset automatic expansion at Turn end.
-- Remove CSS character fading from reasoning and rely on character reveal alone, eliminating late-appearing old characters and skipped characters after Markdown rebuilds. Normal prose keeps suffix character fading.
-- Improve long-session performance: the prose observer reconciles only when a streaming root changes, remove the FlatRowConductor 500ms full reconcile, and fall back to native streaming only when per-frame pacing misses three consecutive frames; do not degrade by history row count.
-- Fix a click storm and main-thread stalls in Detailed mode where the conductor kept toggling older tool rows it never opened; it now closes only rows it opened itself.
-- Fix auto-opened thinking/tool rows occasionally staying open: ownership was dropped before the row committed its aria state. Ownership is now released only after a confirmed close, in-flight close animations are not re-clicked, and a failed close is retried at most three times.
-- Adapt to DSH `0.2.2-rc.2`: `zod` follows the Host at `4.6.6`; Detailed/Standard live regressions and real summary generation were verified on rc.2.
-- Restore suffix character fading for thinking text in Detailed and Verbose; character reveal still drives progress.
+- Target the outermost tool disclosure for PTC `run_code` rows instead of their nested Bash subcalls.
+- Close only rows this plugin opened; ownership is released after a confirmed close, in-flight close animations are not re-clicked, and an ineffective close is retried at most three times.
+- Long-session performance: reconcile normal prose only when a streaming root changes and drop the periodic full reconcile, avoiding click storms and main-thread stalls.
 
 ## [0.2.0] - 2026-11-02
 

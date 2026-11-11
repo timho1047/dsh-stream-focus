@@ -72,7 +72,7 @@ jobs:
           if (summary.dsh?.bundle !== undefined) fail('summary must not declare dsh.bundle')
 
           for (const [label, pkg] of [['bundle', bundle], ['summary', summary]]) {
-            if (pkg.engines?.dsh !== '>=0.2.2-rc.1') fail(`${label} engines.dsh must be >=0.2.2-rc.1`)
+            if (pkg.engines?.dsh !== '>=0.2.2-rc.2') fail(`${label} engines.dsh must be >=0.2.2-rc.2`)
             if (pkg.dsh?.client?.platform !== 'web') fail(`${label} must declare dsh.client.platform "web"`)
             if (pkg.dsh?.client?.inject === undefined) fail(`${label} must declare dsh.client.inject`)
             if (pkg.exports?.['./client']?.default !== './lib/client.js') {
@@ -156,8 +156,8 @@ jobs:
           }
           if (JSON.stringify(bundle).includes('workspace:')) fail('packed bundle still contains a workspace: range')
           if (JSON.stringify(summary).includes('workspace:')) fail('packed summary still contains a workspace: range')
-          if (bundle.engines?.dsh !== '>=0.2.2-rc.1' || summary.engines?.dsh !== '>=0.2.2-rc.1') {
-            fail('packed engines.dsh is not >=0.2.2-rc.1 for both packages')
+          if (bundle.engines?.dsh !== '>=0.2.2-rc.2' || summary.engines?.dsh !== '>=0.2.2-rc.2') {
+            fail('packed engines.dsh is not >=0.2.2-rc.2 for both packages')
           }
           NODE
 

@@ -4,7 +4,7 @@
 
 ### Changed
 
-- Require DSH `>=0.2.2-rc.1`; DSH 0.2.1 is no longer supported.
+- Require DSH `>=0.2.2-rc.2`; earlier versions are not supported.
 
 ## [0.1.0] - 2026-11-02
 
